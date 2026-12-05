@@ -1,0 +1,90 @@
+# Dependency vulnerability scanning against the npm advisory database and RustSec.
+#
+# Reports are informational: several advisories in the Solana/Next.js dependency tree have no
+# non-breaking fix yet (see SECURITY.md, "Known dependency advisories"). Each job writes its
+# findings to the run summary instead of failing, so new advisories stay visible without
+# blocking unrelated work. Read-only; no secrets; nothing is deployed.
+name: Dependency audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/package-lock.json"
+      - "**/package.json"
+      - "Cargo.lock"
+      - "**/Cargo.toml"
+      - ".github/workflows/security-audit.yml"
+  pull_request:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm audit (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [app, worker, scripts]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Audit runtime and dev dependencies
+        run: |
+          set +e
+          npm audit --package-lock-only > audit.txt
+          status=$?
+          {
+            echo "### npm audit: ${{ matrix.dir }}"
+            echo
+            echo '```'
+            tail -n 3 audit.txt
+            echo '```'
+            echo
+            echo "Runtime dependencies only (\`--omit=dev\`):"
+            echo
+            echo '```'
+            npm audit --package-lock-only --omit=dev | tail -n 3
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat audit.txt
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=npm audit (${{ matrix.dir }})::advisories found, see the job summary"
+          fi
+
+  cargo-audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Audit Cargo.lock against RustSec
+        run: |
+          set +e
+          cargo audit > audit.txt 2>&1
+          status=$?
+          cat audit.txt
+          {
+            echo "### cargo audit"
+            echo
+            echo '```'
+            grep -E '^(Crate|Version|ID|Warning):|vulnerabilit' audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=cargo audit::RustSec advisories found, see the job summary"
+          fi
