@@ -1,16 +1,9 @@
-"""Collect Brace /history records every minute into data/<ASSET>.json.
+"""Collect Brace /history records every minute (kept for the original `python tracker.py` usage).
 
-Set BRACE_RELAYER_URL to read from a different relayer deployment.
+Equivalent to: python -m brace_tracker collect
 """
 
-import logging
-
-from brace_tracker.collect import run_forever
-from brace_tracker.config import DEFAULT_DATA_DIR
+from brace_tracker.cli import main
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    try:
-        run_forever(DEFAULT_DATA_DIR)
-    except KeyboardInterrupt:
-        pass
+    raise SystemExit(main(["collect"]))
