@@ -1,9 +1,8 @@
 # Dependency vulnerability scanning against the npm advisory database and RustSec.
 #
-# Reports are informational: several advisories in the Solana/Next.js dependency tree have no
-# non-breaking fix yet (see SECURITY.md, "Known dependency advisories"). Each job writes its
-# findings to the run summary instead of failing, so new advisories stay visible without
-# blocking unrelated work. Read-only; no secrets; nothing is deployed.
+# Fails on any advisory that has not been reviewed. Advisories with no non-breaking fix are
+# listed, with reasons, in .github/npm-audit-allowlist.txt and .cargo/audit.toml and documented
+# in SECURITY.md ("Known dependency advisories"). Read-only; no secrets; nothing is deployed.
 name: Dependency audit
 
 on:
@@ -15,6 +14,9 @@ on:
       - "Cargo.lock"
       - "**/Cargo.toml"
       - ".github/workflows/security-audit.yml"
+      - ".github/npm-audit-allowlist.txt"
+      - ".github/scripts/npm-audit-gate.py"
+      - ".cargo/audit.toml"
   pull_request:
   schedule:
     - cron: "41 5 * * 1"
@@ -44,26 +46,8 @@ jobs:
           node-version: 22
       - name: Audit runtime and dev dependencies
         run: |
-          set +e
-          npm audit --package-lock-only > audit.txt
-          status=$?
-          {
-            echo "### npm audit: ${{ matrix.dir }}"
-            echo
-            echo '```'
-            tail -n 3 audit.txt
-            echo '```'
-            echo
-            echo "Runtime dependencies only (\`--omit=dev\`):"
-            echo
-            echo '```'
-            npm audit --package-lock-only --omit=dev | tail -n 3
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          cat audit.txt
-          if [ "$status" -ne 0 ]; then
-            echo "::warning title=npm audit (${{ matrix.dir }})::advisories found, see the job summary"
-          fi
+          npm audit --package-lock-only --json > audit.json || true
+          python3 ../.github/scripts/npm-audit-gate.py "${{ matrix.dir }}" ../.github/npm-audit-allowlist.txt < audit.json
 
   cargo-audit:
     name: cargo audit
@@ -77,18 +61,18 @@ jobs:
         with:
           tool: cargo-audit
       - name: Audit Cargo.lock against RustSec
+        # Reads the reviewed exceptions from .cargo/audit.toml. Vulnerabilities and yanked
+        # crates fail the job; unmaintained-crate notices are reported as warnings.
         run: |
           set +e
-          cargo audit > audit.txt 2>&1
+          cargo audit --deny yanked > audit.txt 2>&1
           status=$?
           cat audit.txt
           {
             echo "### cargo audit"
             echo
             echo '```'
-            grep -E '^(Crate|Version|ID|Warning):|vulnerabilit' audit.txt
+            grep -E '^(Crate|Version|ID|Warning):|vulnerabilit|warnings? found' audit.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$status" -ne 0 ]; then
-            echo "::warning title=cargo audit::RustSec advisories found, see the job summary"
-          fi
+          exit "$status"

@@ -1,0 +1,17 @@
+# cargo-audit configuration (read by `cargo audit` from the repository root).
+#
+# Each ignored advisory below was reviewed and is documented in SECURITY.md under
+# "Known dependency advisories". Any advisory NOT listed here fails the dependency audit
+# workflow. Remove an entry as soon as the dependency graph allows the patched version.
+[advisories]
+ignore = [
+  # curve25519-dalek 4.1.3, AVX-512 scalar multiplication bug. Patched only in 5.1.0, which the
+  # Solana 4.x / Anchor 1.2 crates do not accept. AVX-512 is a host-only backend: SBF programs
+  # never use it.
+  "RUSTSEC-2026-0620",
+  # crypto-bigint 0.5.5, constant-time timing variability. Patched only in 0.7.6 (breaking);
+  # pulled in by the Solana/LiteSVM crate graph. No secret-key operations run in this repo.
+  "RUSTSEC-2026-0387",
+]
+# Unmaintained-crate notices (ansi_term, bincode, derivative, libsecp256k1, paste) come from
+# Solana/Anchor dependencies; cargo audit reports them as warnings and they do not fail the job.

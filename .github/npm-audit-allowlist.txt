@@ -1,0 +1,29 @@
+# Reviewed npm advisories that cannot be fixed without a breaking upgrade.
+# Format: <GHSA id> <directory or *> <reason>. Every entry is documented in SECURITY.md under
+# "Known dependency advisories". Any advisory not listed here fails the dependency audit
+# workflow. Remove entries as soon as a non-breaking fix exists.
+
+# @solana/web3.js 1.x -> jayson -> stream-json / uuid. Fixed only in @solana/web3.js 3.x
+# (a different, breaking API used by the wallet adapter, Anchor client and relayer).
+GHSA-528h-pc64-c93x * stream-json DoS on nested input, via jayson
+GHSA-hqr4-qq8f-hg3x * stream-json JSONC rescans, via jayson
+GHSA-mjw6-4jj6-33hc * stream-json Assembler prototype pollution, via jayson
+GHSA-w5hq-g745-h8pq * uuid v3/v5/v6 buffer bounds, via jayson (Brace never calls these)
+
+# toml 3.0.0 via Anchor's TypeScript client. Only parses the repository's own Anchor.toml.
+GHSA-4qx8-w7c3-pj3p app,scripts toml quadratic DoS
+GHSA-82x6-q7mm-w9cf app,scripts toml uncontrolled recursion
+GHSA-9j65-hcg3-gc64 app,scripts toml quadratic DoS
+GHSA-9qmh-m7c6-f92p app,scripts toml CPU DoS
+GHSA-h895-cgqg-jf52 app,scripts toml prototype pollution
+GHSA-v5mp-jgw5-2x6j app,scripts toml prototype pollution
+
+# bigint-buffer via @solana/spl-token. The only "fix" is a downgrade to spl-token 0.1.8.
+GHSA-3gc7-fjrx-p6mg app bigint-buffer toBigIntLE overflow
+
+# postcss 8.4.31 nested inside next 15 (build-time CSS processing of our own stylesheets).
+# Fixed only in Next.js 16, a major upgrade that would change the deployed site.
+GHSA-6g55-p6wh-862q app postcss source-map file read
+GHSA-fxqj-rqcc-2cmp app postcss incomplete fix of the above
+GHSA-qx2v-qp2m-jg93 app postcss stringify XSS
+GHSA-r28c-9q8g-f849 app postcss source-map path traversal

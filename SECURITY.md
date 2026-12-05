@@ -49,6 +49,15 @@ reported; each medium and low finding was fixed together with a regression test.
   back to back to shrink that window.
 - **Simplified lending.** 0% interest, full-debt liquidation only, a single collateral asset.
 
+## Supply chain
+
+- Every GitHub Action is pinned to a full commit SHA (with the release tag in a comment);
+  Dependabot proposes updates. CodeQL checks workflows for unpinned actions.
+- Workflows run with `contents: read`, use no repository secrets, check out without persisting
+  credentials, and never deploy.
+- Pull requests run dependency review, which blocks newly added dependencies with high-severity
+  advisories.
+
 ## Recommendations not yet implemented
 
 These would change deployed behaviour, so they are documented rather than applied:
@@ -70,18 +79,32 @@ These would change deployed behaviour, so they are documented rather than applie
 
 ## Known dependency advisories
 
-Results from `npm audit` and `cargo audit` on the lockfiles in December 2026. The
-[dependency audit workflow](.github/workflows/security-audit.yml) re-runs these weekly.
+The [dependency audit workflow](.github/workflows/security-audit.yml) runs `npm audit` and
+`cargo audit` on every pull request, on lockfile changes to `main` and weekly. It **fails on any
+advisory that has not been reviewed**. The advisories below have no non-breaking fix; each is
+listed with its reason in [`.github/npm-audit-allowlist.txt`](.github/npm-audit-allowlist.txt)
+or [`.cargo/audit.toml`](.cargo/audit.toml), and should be removed from there as soon as a fix
+can be adopted.
 
-| Component | Advisory | Status |
+Fixed in this fork (December 2026):
+
+| Component | Advisory | Fix |
 |---|---|---|
-| app | `cross-spawn` < 7.1 (critical, Windows-only command injection), `terser` (moderate) | **Fixed** by a lockfile patch to cross-spawn 7.1.2 and terser 5.51.4 |
-| app | `postcss` via `next` 15 (high, source map / stringify issues at build time) | Needs Next.js 16 (breaking); not upgraded |
-| app | `bigint-buffer` via `@solana/spl-token` (high, buffer overflow in `toBigIntLE`) | No non-breaking fix upstream |
-| app, worker, scripts | `stream-json`, `uuid` via `jayson` in `@solana/web3.js` 1.x (moderate) | Requires `@solana/web3.js` 2.x / `@solana/kit` migration |
-| worker (dev only) | `ws` 8.x via `wrangler` → `miniflare` (high, memory-exhaustion DoS) | Only affects the local `wrangler dev`/deploy tool, not the deployed Worker. The fix upgrades the whole Wrangler toolchain, so it is left to a tested Wrangler update |
-| scripts | `toml` via `@anchor-lang/core` (high, parser DoS / prototype pollution) | Only parses the local `Anchor.toml` in a one-off operator script |
-| program (Cargo.lock) | `curve25519-dalek` 4.1.3 (RUSTSEC-2026-0620), `crypto-bigint` 0.5.5 (RUSTSEC-2026-0387), `ctutils` 0.4.2 (RUSTSEC-2026-0385); several unmaintained crates | Transitive from the Solana/Anchor and LiteSVM crates; `Cargo.lock` pins the Rust 1.89-compatible graph. Revisit with the next Anchor/Agave upgrade |
+| app | `cross-spawn` < 7.1 (critical, Windows-only command injection), `terser` (moderate) | Lockfile update to cross-spawn 7.1.2 and terser 5.51.4 |
+| worker (dev tooling) | `ws` 8.21.0 inside `wrangler` → `miniflare` (high, GHSA-37g9-w4hg-h9qr) | Wrangler 4.163.0 → 4.171.0 (same major); only dev dependencies changed |
+| program tests | `ctutils` 0.4.2 (RUSTSEC-2026-0385), via LiteSVM | `ctutils` 0.4.8 |
+| program tests | `pin-project-lite` 0.2.17 (yanked) | 0.2.19 |
+
+Accepted until a breaking upgrade is done:
+
+| Component | Advisory | Why it remains |
+|---|---|---|
+| app | `postcss` 8.4.31 nested in `next` 15 (GHSA-6g55-p6wh-862q, -r28c-9q8g-f849, -qx2v-qp2m-jg93, -fxqj-rqcc-2cmp) | Fixed only in Next.js 16. Build-time processing of the project's own CSS; upgrading changes the deployed site |
+| app | `bigint-buffer` via `@solana/spl-token` (GHSA-3gc7-fjrx-p6mg) | npm's only "fix" is a downgrade to spl-token 0.1.8 |
+| app, worker, scripts | `stream-json` (GHSA-528h-pc64-c93x, -hqr4-qq8f-hg3x, -mjw6-4jj6-33hc), `uuid` (GHSA-w5hq-g745-h8pq) via `jayson` in `@solana/web3.js` 1.x | Fixed only in `@solana/web3.js` 3.x, a different API used by the wallet adapter, Anchor client and relayer |
+| app, scripts | `toml` 3.0.0 via Anchor's TypeScript client (six GHSAs) | Only parses the repository's own `Anchor.toml`; no fixed Anchor release |
+| program (Cargo.lock) | `curve25519-dalek` 4.1.3 (RUSTSEC-2026-0620, AVX-512 backend), `crypto-bigint` 0.5.5 (RUSTSEC-2026-0387) | Patched only in 5.1 / 0.7.6, which the Solana 4.x and Anchor 1.2 crates do not accept. The AVX-512 backend is host-only and never used by SBF programs |
+| program (Cargo.lock) | Unmaintained: `ansi_term`, `bincode`, `derivative`, `libsecp256k1`, `paste` | Informational warnings from Solana/Anchor dependencies |
 
 Upgrading the wallet and web3 stack changes how the live app talks to wallets and must be tested
 with real wallets on devnet before any deployment.

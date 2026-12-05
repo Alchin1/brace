@@ -21,7 +21,8 @@ current numbers.
 | Web app | `cd app && npx vitest run` | 94 | Account decoding against the IDL, limit and chart math, position maths, error wording, history parsing, `/api/ladder` |
 | Accuracy tracker | `cd tracker && pytest -q` | 62 | Record validation, collection and paging, band scoring, statistics, reports |
 
-Type checks: `npx tsc --noEmit` in `worker/` and `app/`. Lint: `cargo fmt --check`,
+Type checks: `npx tsc --noEmit` in `worker/` and `app/`. The Worker is also bundled with
+`npx wrangler deploy --dry-run --outdir <dir>`, which builds without uploading. Lint: `cargo fmt --check`,
 `cargo clippy -p brace --lib -- -D warnings`, `ruff check` and `ruff format --check` in
 `tracker/`.
 
@@ -64,7 +65,7 @@ cargo build-sbf --manifest-path programs/brace/Cargo.toml && cargo test -p brace
 |---|---|---|
 | CI | Every push and pull request | Everything in the table above |
 | CodeQL | Push/PR to `main`, weekly | Static analysis of TypeScript, Python, Rust and workflows |
-| Dependency audit | Lockfile changes, PRs, weekly | `npm audit` (app, worker, scripts) and `cargo audit`, reported in the run summary |
+| Dependency audit | Lockfile changes, PRs, weekly | `npm audit` (app, worker, scripts) and `cargo audit`; fails on any advisory not reviewed in `.github/npm-audit-allowlist.txt` or `.cargo/audit.toml` |
 | Dependency review | Pull requests | Blocks newly added dependencies with high-severity advisories |
 
-No workflow deploys anything or uses repository secrets.
+No workflow deploys anything or uses repository secrets. All actions are pinned to commit SHAs.
