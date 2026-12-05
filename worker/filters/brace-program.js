@@ -49,3 +49,7 @@ function main(stream) {
 
   return matches.length ? matches : null;
 }
+
+// Lets the unit tests load this file (worker/test/filter.test.ts). QuickNode calls main()
+// directly and defines no `module`, so this line does nothing there.
+if (typeof module !== 'undefined' && module.exports) module.exports = { main };
