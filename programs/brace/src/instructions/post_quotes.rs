@@ -28,6 +28,7 @@ pub struct PostQuotes<'info> {
     pub system_program: Program<'info, System>,
 }
 
+/// A feed symbol is 1-8 uppercase ASCII letters or digits, zero-padded to 8 bytes.
 pub fn valid_symbol(symbol: &[u8; 8]) -> bool {
     let len = symbol.iter().position(|&b| b == 0).unwrap_or(8);
     len > 0
@@ -196,4 +197,22 @@ pub fn handle_post_quotes(
         feed.max_ltv_bps
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_symbol;
+
+    #[test]
+    fn symbols_must_be_uppercase_alphanumeric_and_zero_padded() {
+        assert!(valid_symbol(b"SOL\0\0\0\0\0"));
+        assert!(valid_symbol(b"BTC2\0\0\0\0"));
+        assert!(valid_symbol(b"ABCDEFGH"));
+        assert!(!valid_symbol(&[0; 8]));
+        assert!(!valid_symbol(b"sol\0\0\0\0\0"));
+        assert!(!valid_symbol(b"SO L\0\0\0\0"));
+        assert!(!valid_symbol(b"SO\0L\0\0\0\0"));
+        assert!(!valid_symbol(b"SOL-\0\0\0\0"));
+        assert!(!valid_symbol(&[0xC3, 0x89, 0, 0, 0, 0, 0, 0]));
+    }
 }

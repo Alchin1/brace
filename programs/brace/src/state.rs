@@ -179,3 +179,63 @@ pub struct Liquidated {
     pub debt: u64,
     pub seized: u64,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::constants::DEFAULT_PARAMS;
+
+    #[test]
+    fn default_params_are_valid() {
+        assert!(DEFAULT_PARAMS.is_valid());
+    }
+
+    #[test]
+    fn params_reject_inconsistent_limits() {
+        let p = DEFAULT_PARAMS;
+        // The governance cap must stay below the liquidation threshold.
+        assert!(!Params { gov_max_ltv_bps: p.liq_threshold_bps, ..p }.is_valid());
+        // Floors must be ordered: abs floor <= stale floor <= cap.
+        assert!(!Params { abs_floor_ltv_bps: 0, ..p }.is_valid());
+        assert!(!Params { stale_floor_ltv_bps: p.gov_max_ltv_bps + 1, ..p }.is_valid());
+        assert!(!Params { abs_floor_ltv_bps: p.stale_floor_ltv_bps + 1, ..p }.is_valid());
+        assert!(!Params { liq_threshold_bps: 9_501, ..p }.is_valid());
+    }
+
+    #[test]
+    fn params_reject_out_of_range_fit_settings() {
+        let p = DEFAULT_PARAMS;
+        assert!(!Params { min_points: 2, ..p }.is_valid());
+        assert!(!Params { min_points: 17, ..p }.is_valid());
+        assert!(!Params { stale_secs: 59, ..p }.is_valid());
+        assert!(!Params { k_x100: 99, ..p }.is_valid());
+        assert!(!Params { max_spread_bps: 5_001, ..p }.is_valid());
+        assert!(!Params { min_expiry_secs: p.max_expiry_secs, ..p }.is_valid());
+        assert!(!Params { max_expiry_secs: 604_801, ..p }.is_valid());
+        assert!(!Params { max_spot_gap_bps: 9, ..p }.is_valid());
+        // Edges that are allowed.
+        assert!(Params { min_points: 16, ..p }.is_valid());
+        assert!(Params { stale_step_bps: 0, ..p }.is_valid());
+    }
+
+    #[test]
+    fn collateral_value_floors_and_detects_overflow() {
+        // 1 SOL at $70.000000.
+        assert_eq!(collateral_value_e6(1_000_000_000, 70_000_000).unwrap(), 70_000_000);
+        // 1 lamport at $1 is worth less than one base unit: floored to 0.
+        assert_eq!(collateral_value_e6(1, 1_000_000).unwrap(), 0);
+        assert_eq!(collateral_value_e6(0, u64::MAX).unwrap(), 0);
+        assert!(collateral_value_e6(u64::MAX, u64::MAX).is_err());
+    }
+
+    #[test]
+    fn ltv_rounds_up_against_the_borrower() {
+        assert_eq!(ltv_bps(0, 0).unwrap(), 0);
+        assert_eq!(ltv_bps(1, 0).unwrap(), 10_001);
+        assert_eq!(ltv_bps(1, 3).unwrap(), 3_334);
+        assert_eq!(ltv_bps(7_000, 10_000).unwrap(), 7_000);
+        assert_eq!(ltv_bps(7_001, 10_000).unwrap(), 7_001);
+        assert_eq!(ltv_bps(70_001, 100_000).unwrap(), 7_001);
+        assert!(ltv_bps(u64::MAX, 1).is_err());
+    }
+}

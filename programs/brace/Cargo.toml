@@ -1,7 +1,9 @@
 [package]
 name = "brace"
 version = "0.1.0"
-description = "Created with Anchor"
+description = "Onchain implied-volatility risk oracle and demo lending pool for Solana (devnet)"
+license = "MIT"
+repository = "https://github.com/Alchin1/brace"
 edition.workspace = true
 rust-version.workspace = true
 

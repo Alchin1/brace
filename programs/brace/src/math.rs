@@ -74,7 +74,7 @@ pub fn ln_ratio_e9(k_e6: u64, k_ref_e6: u64) -> Option<i64> {
 
 /// e^y scaled 1e9 for |y| <= 0.5 (y scaled 1e9), Taylor series through y^6.
 pub fn exp_small_e9(y_e9: i64) -> Option<u64> {
-    if y_e9 < -EXP_MAX_Y_E9 || y_e9 > EXP_MAX_Y_E9 {
+    if !(-EXP_MAX_Y_E9..=EXP_MAX_Y_E9).contains(&y_e9) {
         return None;
     }
     let y = y_e9 as i128;
@@ -531,6 +531,45 @@ mod tests {
         // extreme times do not panic
         assert_eq!(effective_limit_bps(true, 7000, i64::MIN, i64::MAX, 1, u16::MAX, 5000, 7500), 5000);
         assert_eq!(effective_limit_bps(true, 7000, i64::MAX, i64::MIN, 1, 250, 5000, 7500), 7000);
+    }
+
+    #[test]
+    fn sigma_and_horizon_scaling_are_exact_on_round_inputs() {
+        // sT = 1% over a full year is 1% (100 bps) annualised.
+        assert_eq!(sigma_annual_bps(10_000, YEAR_SECS), Some(100));
+        // Over a quarter year the same sT annualises to twice as much.
+        assert_eq!(sigma_annual_bps(10_000, YEAR_SECS / 4), Some(200));
+        assert_eq!(sigma_annual_bps(10_000, 0), None);
+        // Horizon equal to the fit's time to expiry leaves the move unchanged...
+        assert_eq!(horizon_move_e6(10_000, 86_400, 86_400), Some(10_000));
+        // ...and a horizon 4x the time to expiry doubles it (square-root of time).
+        assert_eq!(horizon_move_e6(10_000, 21_600, 86_400), Some(20_000));
+        assert_eq!(horizon_move_e6(10_000, 0, 86_400), None);
+        assert_eq!(horizon_move_e6(0, 3_600, 86_400), Some(0));
+    }
+
+    #[test]
+    fn exp_and_ln_round_trip_within_series_range() {
+        for k in [870_000u64, 950_000, 999_999, 1_000_000, 1_000_001, 1_050_000, 1_149_000] {
+            let x = ln_ratio_e9(k, 1_000_000).unwrap();
+            let back = exp_small_e9(x).unwrap() as f64 / 1e9;
+            assert!(rel_close(back, k as f64 / 1e6, 2e-4), "k={k} back={back}");
+        }
+    }
+
+    #[test]
+    fn fit_ignores_quote_order() {
+        let ladder = [
+            q(67000000, 9100, 9600),
+            q(68000000, 8800, 9100),
+            q(69000000, 8200, 8500),
+            q(70000000, 7200, 7600),
+            q(71000000, 5900, 6400),
+            q(72000000, 4400, 5000),
+        ];
+        let mut reversed = ladder;
+        reversed.reverse();
+        assert_eq!(fit_ladder(&ladder, 1500, 3), fit_ladder(&reversed, 1500, 3));
     }
 
     struct Rng(u64);
