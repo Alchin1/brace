@@ -17,6 +17,14 @@ const eventsFixture = JSON.parse(
 const NOW = eventsFixture.frozenNowTs;
 const ONF = "https://solana-devnet.api.onfinality.io/public";
 const TAT = "https://solana-devnet.gateway.tatum.io";
+
+/** True when `url` targets the RPC endpoint `base`: same origin, and a path at or under base's path. */
+function isEndpoint(url: string, base: string): boolean {
+  const u = new URL(url);
+  const b = new URL(base);
+  const prefix = b.pathname.endsWith("/") ? b.pathname : `${b.pathname}/`;
+  return u.origin === b.origin && (u.pathname === b.pathname || u.pathname.startsWith(prefix));
+}
 const PROGRAM_ID = "Frv6CVJKADmkM2cnBSMKgBWPvtHsfYkfye5d4vB84WyC";
 const BLOCKHASH = "11111111111111111111111111111111";
 
@@ -146,7 +154,7 @@ describe("runOnce RPC minimization", () => {
     expect(pending.every((p) => p.submittedAt === NOW)).toBe(true);
     // Even tick: rotation offset is frozenNowTs % 2.
     const firstHash = rpcCalls.find((c) => c.method === "getLatestBlockhash");
-    expect(firstHash?.url.startsWith(NOW % 2 === 0 ? ONF : TAT)).toBe(true);
+    expect(firstHash !== undefined && isEndpoint(firstHash.url, NOW % 2 === 0 ? ONF : TAT)).toBe(true);
   });
 
   test("confirms pending sigs with a single getSignatureStatuses and skips still-pending assets", async () => {
@@ -274,7 +282,7 @@ describe("runOnce RPC minimization", () => {
         onSend: (url, _params, _call) => {
           // Always 429 the tick's first RPC so we fall over to the other with the same bytes.
           const first = NOW % 2 === 0 ? ONF : TAT;
-          if (url.startsWith(first)) {
+          if (isEndpoint(url, first)) {
             firstSendUrl = url;
             return new Response("slow down", { status: 429, headers: { "retry-after": "0.001" } });
           }
