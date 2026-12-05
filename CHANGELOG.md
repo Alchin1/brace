@@ -19,8 +19,9 @@ relayer or website.
   `python -m brace_tracker` CLI (the original scripts still work).
 - 62 tracker tests, 9 new program unit tests (24 total), 24 relayer data-contract tests and 9
   `/api/ladder` tests.
-- CI for the program (fmt, Clippy, unit tests, SBF build and LiteSVM suite), relayer, app and
-  tracker; CodeQL; npm and RustSec dependency audits; dependency review; Dependabot.
+- CI for the program (fmt, Clippy, unit tests, SBF build and LiteSVM suite), relayer (including
+  a no-upload Wrangler bundle), app and tracker; CodeQL; npm and RustSec dependency audits;
+  dependency review; Dependabot.
 - Documentation: architecture (Mermaid), API reference, development and testing guides,
   tracker methodology, `SECURITY.md`, `CONTRIBUTING.md`, environment examples,
   `.editorconfig`, `.git-blame-ignore-revs`.
@@ -46,8 +47,16 @@ relayer or website.
 
 - App lockfile: cross-spawn 7.0.6 → 7.1.2 (critical, Windows-only command injection) and
   terser 5.51.2 → 5.51.4 (moderate).
+- Worker dev tooling: Wrangler 4.163.0 → 4.171.0, fixing `ws` GHSA-37g9-w4hg-h9qr (high).
+- `Cargo.lock`: `ctutils` 0.4.2 → 0.4.8 (RUSTSEC-2026-0385); yanked `pin-project-lite` 0.2.17
+  → 0.2.19.
+- Every GitHub Action pinned to a full commit SHA (CodeQL `actions/unpinned-tag`, alerts
+  #6–#8); checkouts no longer persist credentials.
+- The dependency audit now fails on any advisory not in the reviewed exception lists
+  (`.github/npm-audit-allowlist.txt`, `.cargo/audit.toml`).
 - Remaining advisories and hardening recommendations documented in `SECURITY.md`.
-- Private vulnerability reporting enabled for the repository.
+- Private vulnerability reporting and the dependency graph (Dependabot alerts) enabled for the
+  repository.
 
 ### Removed
 
