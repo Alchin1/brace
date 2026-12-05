@@ -1,6 +1,16 @@
 # Brace
 
-**For judges:** Open the [live risk board](https://braced.vercel.app) (no wallet). Then try a borrow above SOL's limit and watch Solana reject it. A verified over-limit attempt is [this rejected transaction](https://explorer.solana.com/tx/59uvMm48LV248sXSnvTV9wb8ZpVZmB8Q3ffiAsq3NU97wjU3wuSGD4EBSihWYpm1qZhrQNATA5rz5v1GWH6RVHnP?cluster=devnet). Steps are in [Try It](#try-it).
+> **Portfolio fork maintained by Alchin Daryabarijavad.** This project originated as a collaborative UBC 2026 hackathon submission. The original implementation and contributor history are preserved under the MIT license.
+
+## Project overview
+
+Brace is a Solana devnet prototype that transforms prediction-market probabilities into forward-looking volatility estimates and adaptive borrowing limits. This fork highlights my work on Python-based forecast validation and the project demonstration.
+
+**My contribution:** Built an accuracy tracker to evaluate realized price movements against predicted volatility bands over 1-hour and 24-hour horizons; prepared and delivered the project demonstration in Austin. The tracker evaluates coverage rather than claiming guaranteed prediction accuracy.
+
+**Status:** Research and educational prototype, not a production lending protocol. The linked hosted demo and relayer are original project infrastructure, not independently operated by this fork.
+
+**Try the original hackathon demo:** Open the [live risk board](https://braced.vercel.app) (no wallet). Then try a borrow above SOL's limit and watch Solana reject it. A verified over-limit attempt is [this rejected transaction](https://explorer.solana.com/tx/59uvMm48LV248sXSnvTV9wb8ZpVZmB8Q3ffiAsq3NU97wjU3wuSGD4EBSihWYpm1qZhrQNATA5rz5v1GWH6RVHnP?cluster=devnet). Steps are in [Try It](#try-it).
 
 <p align="center">
   <img src="docs/images/board.png" width="260" alt="Brace on a phone: the live SOL borrow limit at 70.7% with implied volatility 73.8%, and the curve of the chance SOL ends above each strike with 8 live Gemini quotes on the fit stored onchain.">
@@ -16,7 +26,7 @@ Lending markets set loan-to-value limits by governance vote and rarely change th
 | [Borrow demo](https://braced.vercel.app/borrow) | A few minutes. Phantom with Testnet Mode on Solana Devnet. |
 | [History page](https://braced.vercel.app/history) and [live `/history` feed](https://brace-relayer.ohjaye0.workers.dev/history?asset=SOL) | Instant. No wallet. |
 | One-command check | A few minutes (the fuzz test is about a minute). `scripts/verify.sh` builds the program, runs every test suite and the app build, then checks the live relayer. Rust 1.89, Solana CLI (`cargo build-sbf`) and Node 20+. |
-| Film of the demo | Placeholder: the film link will be added here once it is recorded (B7). |
+| Film of the demo | Not included in this fork. |
 | [Tracks](#tracks) | DeFi & Onchain Apps, Best use of Solana, Gemini Prediction Markets, QuickNode Streams. |
 
 - [Try it](#try-it)
@@ -63,7 +73,7 @@ Expected, from a fresh run on Nov 19, 2026 (Africa/Lagos): 52 Rust tests pass (1
 - **History from QuickNode Streams:** [https://brace-relayer.ohjaye0.workers.dev/history?asset=SOL](https://brace-relayer.ohjaye0.workers.dev/history?asset=SOL). The [History page](https://braced.vercel.app/history) charts the last 24 hours of SOL's effective limit and implied volatility from that feed, and lists blocked and allowed borrows from [`/actions`](https://brace-relayer.ohjaye0.workers.dev/actions).
 - **The math works on real Gemini data.** A captured SOL ladder used as a test fixture fits onchain to 82.7% implied volatility and a 69.6% limit (`sigma_bps` 8272, `max_ltv_bps` 6960), matching an independent float reference ([`programs/brace/tests/oracle.rs`](programs/brace/tests/oracle.rs), [`src/math.rs`](programs/brace/src/math.rs) unit tests).
 - **Reviewed five times** by separate reviewers, findings fixed with a test each ([`docs/reviews.md`](docs/reviews.md)).
-- **Accuracy this week:** Placeholder: Alchin's 1-hour band hit rate will be added here once the tracker has a measured number. No figure yet.
+- **Forecast validation:** The Python accuracy tracker evaluates 1-hour and 24-hour volatility-band coverage. Reproducible results and datasets are not included in this README.
 
 ## What's New Here
 
@@ -107,7 +117,7 @@ Sources were fetched on Nov 17, 2026. Each competitor cell is as that vendor's c
 | DeFi & Onchain Apps | A lending risk primitive plus a working pool that enforces it | [`instructions/borrow.rs`](programs/brace/src/instructions/borrow.rs), Try It steps 3 and 4 |
 | Best use of Solana | Volatility math onchain in an Anchor program on devnet; a verified SOL `post_quotes` used 40,674 compute units | [`src/math.rs`](programs/brace/src/math.rs), [`instructions/post_quotes.rs`](programs/brace/src/instructions/post_quotes.rs), [the packed post](https://explorer.solana.com/tx/5cwQA5BzCHPZPJTDbs6bRiPX649mQr8v4vj8C2kXusPayhZk6pL5mmMC9nJtuKHqzw5ad2mhjHiFrgwNjRajcgNB?cluster=devnet) |
 | Gemini Prediction Markets | Gemini's live ladders are the only input to the oracle | [`worker/src/`](worker/src), [How Gemini is used](#how-the-sponsor-tech-is-used) |
-| QuickNode Streams | Stream `brace-program` on Solana devnet, filtered to the program id, delivers every successful and failed Brace transaction to the Worker `/streams` webhook. That feed powers `/history`, `/actions` and the History page, and is the input for Alchin's accuracy tracker (in progress). | [`worker/filters/brace-program.js`](worker/filters/brace-program.js), [live `/history`](https://brace-relayer.ohjaye0.workers.dev/history?asset=SOL) |
+| QuickNode Streams | Stream `brace-program` on Solana devnet, filtered to the program id, delivers every successful and failed Brace transaction to the Worker `/streams` webhook. That feed powers `/history`, `/actions` and the History page, and provides input for forecast-validation tooling. | [`worker/filters/brace-program.js`](worker/filters/brace-program.js), [live `/history`](https://brace-relayer.ohjaye0.workers.dev/history?asset=SOL) |
 
 ## What Works Today
 
@@ -117,7 +127,7 @@ Sources were fetched on Nov 17, 2026. Each competitor cell is as that vendor's c
 | Relayer Worker (Cloudflare, every minute) | Live at [brace-relayer.ohjaye0.workers.dev](https://brace-relayer.ohjaye0.workers.dev/health). 95/95 worker tests passed on Nov 19, 2026. |
 | Streams sink and `/history` API | Live. `/history?asset=SOL` is oldest-first. `/actions` has recorded the verified deposit, blocked borrow and accepted borrow. Bad input gets a 400 with a plain error; responses are capped at 10,000 rows (page forward with `since`). |
 | Web app (risk board, borrow flow, history) | Live at [braced.vercel.app](https://braced.vercel.app). 85/85 app tests passed on Nov 19, 2026. |
-| Accuracy tracker (Python) | In progress by Alchin. No measured hit rate in this README yet. |
+| Accuracy tracker (Python) | Developed by Alchin Daryabarijavad; reproducible results are not published in this README. |
 
 ## How the Sponsor Tech Is Used
 
@@ -201,11 +211,11 @@ Reviewed in five separate passes (correctness, access control, financial logic, 
 **A new project, written entirely inside the hackathon window (hacking opened Thu Nov 12, 6:00 PM CST).**
 
 - First commit: `a71e7ef`, 2026-11-15 23:14 Lagos (16:14 CST). No earlier code, template or boilerplate beyond `anchor init`. Check: `git log --reverse --format='%h %ad %s' --date=iso | head -3`.
-- Code, tests and docs were written with AI coding assistants (Claude and Grok), directed by Oh-Jay, who made the product decisions and handles every wallet and account step. Every change passed its tests before merge.
+- The original hackathon implementation was developed collaboratively with AI-assisted tooling; original authorship and commit history remain intact.
 - Runtime: Anchor 1.2.2 (`anchor-lang`, `anchor-spl` with SPL Token), `@solana/web3.js` 1.99.0, Next.js 15.5.29, React 19.3.1.
 - Development: LiteSVM 0.15.0, Vitest 5.1.0 (app and worker), TypeScript 5.9.3, Wrangler 4.163.0.
 - Services: Gemini Prediction Markets public API, Solana devnet, Cloudflare Workers, QuickNode Streams, Vercel.
-- Team: Oh-Jay (build), Alchin Daryabari and Omar Dosuyev (pitch, accuracy tracker).
+- Original team credits and development history remain available in the upstream repository and Git history. This portfolio fork is maintained by Alchin Daryabarijavad.
 
 ## License
 
