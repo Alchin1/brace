@@ -50,11 +50,7 @@ pub fn handle_init_pool(ctx: Context<InitPool>) -> Result<()> {
             )?;
         }
         system_program::allocate(
-            CpiContext::new_with_signer(
-                sys,
-                system_program::Allocate { account_to_allocate: mint.clone() },
-                signer,
-            ),
+            CpiContext::new_with_signer(sys, system_program::Allocate { account_to_allocate: mint.clone() }, signer),
             space as u64,
         )?;
         system_program::assign(

@@ -37,10 +37,8 @@ pub fn handle_liquidate(ctx: Context<Liquidate>) -> Result<()> {
     let seize = if spot == 0 {
         collateral
     } else {
-        let debt_lamports = (debt as u128)
-            .checked_mul(LAMPORTS_PER_SOL)
-            .ok_or(BraceError::MathOverflow)?
-            .div_ceil(spot as u128);
+        let debt_lamports =
+            (debt as u128).checked_mul(LAMPORTS_PER_SOL).ok_or(BraceError::MathOverflow)?.div_ceil(spot as u128);
         let with_bonus = debt_lamports.checked_mul(LIQ_BONUS_BPS).ok_or(BraceError::MathOverflow)? / 10_000;
         with_bonus.min(collateral as u128) as u64
     };

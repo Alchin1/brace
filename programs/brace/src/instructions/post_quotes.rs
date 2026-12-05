@@ -47,11 +47,7 @@ fn create_feed_account(ctx: &Context<PostQuotes>, symbol: &[u8; 8], bump: u8) ->
 
     if feed.lamports() == 0 {
         system_program::create_account(
-            CpiContext::new_with_signer(
-                sys,
-                system_program::CreateAccount { from: payer, to: feed },
-                signer,
-            ),
+            CpiContext::new_with_signer(sys, system_program::CreateAccount { from: payer, to: feed }, signer),
             rent,
             space as u64,
             ctx.program_id,
@@ -65,19 +61,11 @@ fn create_feed_account(ctx: &Context<PostQuotes>, symbol: &[u8; 8], bump: u8) ->
             )?;
         }
         system_program::allocate(
-            CpiContext::new_with_signer(
-                sys,
-                system_program::Allocate { account_to_allocate: feed.clone() },
-                signer,
-            ),
+            CpiContext::new_with_signer(sys, system_program::Allocate { account_to_allocate: feed.clone() }, signer),
             space as u64,
         )?;
         system_program::assign(
-            CpiContext::new_with_signer(
-                sys,
-                system_program::Assign { account_to_assign: feed },
-                signer,
-            ),
+            CpiContext::new_with_signer(sys, system_program::Assign { account_to_assign: feed }, signer),
             ctx.program_id,
         )?;
     }
@@ -132,10 +120,8 @@ pub fn handle_post_quotes(
     feed.posted_at = now;
     feed.bump = bump;
 
-    let converted: Vec<math::Quote> = quotes
-        .iter()
-        .map(|q| math::Quote { strike_e6: q.strike_e6, bid_bps: q.bid_bps, ask_bps: q.ask_bps })
-        .collect();
+    let converted: Vec<math::Quote> =
+        quotes.iter().map(|q| math::Quote { strike_e6: q.strike_e6, bid_bps: q.bid_bps, ask_bps: q.ask_bps }).collect();
 
     let t = expiry_ts.saturating_sub(now);
     let t_ok = t >= p.min_expiry_secs as i64 && t <= p.max_expiry_secs as i64;
@@ -149,20 +135,14 @@ pub fn handle_post_quotes(
         };
         if gap_ok {
             let t_u = t as u64;
-            if let (Some(sigma), Some(s_h)) = (
-                math::sigma_annual_bps(f.s_t_e6, t_u),
-                math::horizon_move_e6(f.s_t_e6, t_u, p.horizon_secs as u64),
-            ) {
+            if let (Some(sigma), Some(s_h)) =
+                (math::sigma_annual_bps(f.s_t_e6, t_u), math::horizon_move_e6(f.s_t_e6, t_u, p.horizon_secs as u64))
+            {
                 if sigma < MIN_SIGMA_BPS {
                     msg!("brace sigma_bps={} below floor {}", sigma, MIN_SIGMA_BPS);
                 } else {
-                    let limit = math::vol_limit_bps(
-                        p.liq_threshold_bps,
-                        p.k_x100,
-                        s_h,
-                        p.abs_floor_ltv_bps,
-                        p.gov_max_ltv_bps,
-                    );
+                    let limit =
+                        math::vol_limit_bps(p.liq_threshold_bps, p.k_x100, s_h, p.abs_floor_ltv_bps, p.gov_max_ltv_bps);
                     result = Some((sigma, s_h, limit));
                 }
             }

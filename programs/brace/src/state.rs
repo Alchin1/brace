@@ -129,9 +129,7 @@ pub struct Position {
 
 /// Collateral value in test USD base units: lamports * spot_e6 / 1e9.
 pub fn collateral_value_e6(lamports: u64, spot_e6: u64) -> Result<u64> {
-    let v = (lamports as u128)
-        .checked_mul(spot_e6 as u128)
-        .ok_or(crate::error::BraceError::MathOverflow)?
+    let v = (lamports as u128).checked_mul(spot_e6 as u128).ok_or(crate::error::BraceError::MathOverflow)?
         / crate::constants::LAMPORTS_PER_SOL;
     u64::try_from(v).map_err(|_| crate::error::BraceError::MathOverflow.into())
 }

@@ -101,10 +101,7 @@ fn send(env: &mut Env, ixs: &[Instruction], signers: &[&Keypair]) -> Result<Vec<
     let mut all: Vec<&Keypair> = vec![&env.payer];
     all.extend_from_slice(signers);
     let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &all).unwrap();
-    env.svm
-        .send_transaction(tx)
-        .map(|m| m.logs)
-        .map_err(|e| (format!("{:?}", e.err), e.meta.logs))
+    env.svm.send_transaction(tx).map(|m| m.logs).map_err(|e| (format!("{:?}", e.err), e.meta.logs))
 }
 
 fn assert_code<T>(res: Result<T, (String, Vec<String>)>, code: u32) -> Vec<String> {
@@ -359,7 +356,6 @@ fn pct(p: u64) -> u64 {
     VALUE * p / 100
 }
 
-
 // ---------- adversarial extras ----------
 
 const E_INVALID_PARAMS: u32 = 6001;
@@ -404,10 +400,7 @@ fn try_post(
     let r = env.relayer.insecure_clone();
     let msg = Message::new_with_blockhash(&[ix], Some(&env.payer.pubkey()), &bh);
     let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &[&env.payer, &r]).unwrap();
-    env.svm
-        .send_transaction(tx)
-        .map(|m| m.compute_units_consumed)
-        .map_err(|e| (format!("{:?}", e.err), e.meta.logs))
+    env.svm.send_transaction(tx).map(|m| m.compute_units_consumed).map_err(|e| (format!("{:?}", e.err), e.meta.logs))
 }
 
 fn liquidator_with_usd(env: &mut Env, amount: u64) -> (Keypair, Pubkey) {
@@ -416,7 +409,8 @@ fn liquidator_with_usd(env: &mut Env, amount: u64) -> (Keypair, Pubkey) {
     let lt = create_token_account(env, &liq.pubkey());
     if amount > 0 {
         let o = env.owner.insecure_clone();
-        let ix = spl_token::instruction::transfer(&spl_token::ID, &env.owner_ata, &lt, &o.pubkey(), &[], amount).unwrap();
+        let ix =
+            spl_token::instruction::transfer(&spl_token::ID, &env.owner_ata, &lt, &o.pubkey(), &[], amount).unwrap();
         send(env, &[ix], &[&o]).unwrap();
     }
     (liq, lt)
@@ -564,8 +558,10 @@ fn a07_low_sigma_ladder_not_confident() {
         QuoteArg { strike_e6: 100_600_000, bid_bps: 4950, ask_bps: 5050 },
         QuoteArg { strike_e6: 101_200_000, bid_bps: 250, ask_bps: 350 },
     ];
-    let mq: Vec<brace::math::Quote> =
-        q.iter().map(|x| brace::math::Quote { strike_e6: x.strike_e6, bid_bps: x.bid_bps, ask_bps: x.ask_bps }).collect();
+    let mq: Vec<brace::math::Quote> = q
+        .iter()
+        .map(|x| brace::math::Quote { strike_e6: x.strike_e6, bid_bps: x.bid_bps, ask_bps: x.ask_bps })
+        .collect();
     let fit = brace::math::fit_ladder(&mq, DEFAULT_PARAMS.max_spread_bps, DEFAULT_PARAMS.min_points).unwrap();
     let sigma = brace::math::sigma_annual_bps(fit.s_t_e6, 259_000).unwrap();
     assert!(sigma < brace::MIN_SIGMA_BPS, "fixture sigma {sigma} must be below the floor");
@@ -594,7 +590,10 @@ fn a08_zec_wide_ladder_with_far_strike_confident() {
     ];
     try_post(&mut env, zec, NOW + 3_334, 911_000_000, q).unwrap();
     let f = read_feed_sym(&env, zec);
-    println!("ZEC: conf={} points={} sigma_bps={} max_ltv={} median={}", f.confident, f.points, f.sigma_bps, f.max_ltv_bps, f.median_e6);
+    println!(
+        "ZEC: conf={} points={} sigma_bps={} max_ltv={} median={}",
+        f.confident, f.points, f.sigma_bps, f.max_ltv_bps, f.median_e6
+    );
     assert!(f.confident);
     assert_eq!(f.points, 4);
     assert!((f.sigma_bps as i64 - 14_097).abs() <= 50, "sigma {}", f.sigma_bps);

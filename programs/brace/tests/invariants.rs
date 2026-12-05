@@ -108,10 +108,7 @@ const BASE_LADDER: [(u64, u16, u16); 8] = [
 
 /// The real SOL ladder with strikes scaled by num/den.
 fn ladder_scaled(num: u64, den: u64) -> Vec<QuoteArg> {
-    BASE_LADDER
-        .iter()
-        .map(|&(k, b, a)| QuoteArg { strike_e6: k * num / den, bid_bps: b, ask_bps: a })
-        .collect()
+    BASE_LADDER.iter().map(|&(k, b, a)| QuoteArg { strike_e6: k * num / den, bid_bps: b, ask_bps: a }).collect()
 }
 
 fn ticker() -> [u8; 32] {
@@ -372,17 +369,8 @@ impl Sim {
             let amt = if i == LIQ { 6_000 } else { 500 } * LAMPORTS_PER_SOL;
             svm.airdrop(&o.pubkey(), amt).unwrap();
         }
-        let mut sim = Sim {
-            svm,
-            payer,
-            admin,
-            relayer,
-            owners,
-            atas: vec![],
-            now: NOW,
-            config_bytes: vec![],
-            prev_eff: 0,
-        };
+        let mut sim =
+            Sim { svm, payer, admin, relayer, owners, atas: vec![], now: NOW, config_bytes: vec![], prev_eff: 0 };
 
         let admin = sim.admin.insecure_clone();
         let relayer = sim.relayer.insecure_clone();
@@ -480,7 +468,11 @@ impl Sim {
                 ("spot_far", expiry, far, ladder)
             }
             77..=82 => {
-                let e = if rng.chance(50) { self.now + rng.range(0, 899) as i64 } else { self.now + 259_201 + rng.below(100_000) as i64 };
+                let e = if rng.chance(50) {
+                    self.now + rng.range(0, 899) as i64
+                } else {
+                    self.now + 259_201 + rng.below(100_000) as i64
+                };
                 ("bad_expiry", e, spot, ladder)
             }
             83..=87 => {
@@ -675,7 +667,10 @@ impl Sim {
                     // Non-confident: the risk state and the spot are untouched.
                     assert_eq!(after.spot_e6, before.spot_e6, "[{ctx}] non-confident post moved spot");
                     assert_eq!(after.max_ltv_bps, before.max_ltv_bps, "[{ctx}] non-confident post changed max_ltv");
-                    assert_eq!(after.last_valid_at, before.last_valid_at, "[{ctx}] non-confident post changed last_valid_at");
+                    assert_eq!(
+                        after.last_valid_at, before.last_valid_at,
+                        "[{ctx}] non-confident post changed last_valid_at"
+                    );
                     assert_eq!(after.has_valid, before.has_valid, "[{ctx}] non-confident post changed has_valid");
                     let c = counts.entry("post_unconfident").or_default();
                     c.attempted += 1;
@@ -694,7 +689,8 @@ impl Sim {
                 let mode = rng.below(4);
                 let res = match mode {
                     0 | 1 => {
-                        let who = if mode == 0 { self.owners[user].insecure_clone() } else { self.admin.insecure_clone() };
+                        let who =
+                            if mode == 0 { self.owners[user].insecure_clone() } else { self.admin.insecure_clone() };
                         self.send(&[post_ix(&who.pubkey(), SOL, expiry, spot, quotes)], &[&who])
                     }
                     2 => {
@@ -743,7 +739,17 @@ fn fuzz_invariants() {
         eprintln!("  {k:<18} attempted {:>5}  succeeded {:>5}", s.attempted, s.succeeded);
     }
     assert!(total >= 2_000);
-    for k in ["deposit", "borrow", "repay", "withdraw", "liquidate", "clock", "relayer_post", "post_confident", "post_unconfident"] {
+    for k in [
+        "deposit",
+        "borrow",
+        "repay",
+        "withdraw",
+        "liquidate",
+        "clock",
+        "relayer_post",
+        "post_confident",
+        "post_unconfident",
+    ] {
         let s = counts.get(k).map(|s| s.succeeded).unwrap_or(0);
         assert!(s >= 3, "coverage: {k} succeeded only {s} times");
     }

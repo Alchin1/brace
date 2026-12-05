@@ -99,10 +99,7 @@ fn send(env: &mut Env, ixs: &[Instruction], signers: &[&Keypair]) -> Result<Vec<
     let mut all: Vec<&Keypair> = vec![&env.payer];
     all.extend_from_slice(signers);
     let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &all).unwrap();
-    env.svm
-        .send_transaction(tx)
-        .map(|m| m.logs)
-        .map_err(|e| (format!("{:?}", e.err), e.meta.logs))
+    env.svm.send_transaction(tx).map(|m| m.logs).map_err(|e| (format!("{:?}", e.err), e.meta.logs))
 }
 
 fn assert_code<T>(res: Result<T, (String, Vec<String>)>, code: u32) -> Vec<String> {
@@ -465,8 +462,8 @@ fn p07_price_drop_liquidation() {
     let liq_ata = create_token_account(&mut env, &liq.pubkey());
     // Owner hands the borrowed test USD to the liquidator.
     let owner = env.owner.insecure_clone();
-    let t = spl_token::instruction::transfer(&spl_token::ID, &env.owner_ata, &liq_ata, &owner.pubkey(), &[], debt)
-        .unwrap();
+    let t =
+        spl_token::instruction::transfer(&spl_token::ID, &env.owner_ata, &liq_ata, &owner.pubkey(), &[], debt).unwrap();
     send(&mut env, &[t], &[&owner]).unwrap();
 
     set_now(&mut env.svm, NOW + 60);
