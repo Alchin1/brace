@@ -416,8 +416,9 @@ impl Sim {
         self.prev_eff = eff;
 
         // 5. config never changes
+        // Compare without printing the account bytes (admin and relayer keys) on failure.
         let cfg_now = self.svm.get_account(&config_pda()).unwrap().data;
-        assert_eq!(cfg_now, self.config_bytes, "[{ctx}] inv5: config changed");
+        assert!(cfg_now == self.config_bytes, "[{ctx}] inv5: config account data changed");
 
         // 6. supply <= total_debt == sum of debts (holders may burn test USD themselves)
         let pool = self.pool();
@@ -429,14 +430,11 @@ impl Sim {
         assert_eq!(pool.total_debt, sum_debt, "[{ctx}] inv6: total_debt vs sum of debts");
 
         // 7. pool lamports cover collateral + rent; total_collateral == sum
+        // The message reports which invariant failed, not the raw account balance.
         let acc = self.svm.get_account(&pool_pda()).unwrap();
         let rent = self.svm.minimum_balance_for_rent_exemption(acc.data.len());
-        assert!(
-            acc.lamports >= pool.total_collateral + rent,
-            "[{ctx}] inv7: pool lamports {} < collateral {} + rent {rent}",
-            acc.lamports,
-            pool.total_collateral
-        );
+        let covered = acc.lamports >= pool.total_collateral + rent;
+        assert!(covered, "[{ctx}] inv7: pool lamports do not cover total_collateral plus rent");
         assert_eq!(pool.total_collateral, sum_coll, "[{ctx}] inv7: total_collateral vs sum");
     }
 
