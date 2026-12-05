@@ -1,0 +1,119 @@
+# Continuous integration: formatting, lint, type checks, unit tests and builds.
+# This workflow only reads the repository. It never deploys, uses no secrets and
+# never talks to Vercel, Cloudflare, QuickNode or Solana mainnet/devnet.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy (library)
+        run: cargo clippy -p brace --lib -- -D warnings
+      - name: Unit tests (math, state, symbol validation)
+        run: cargo test -p brace --lib
+
+  rust-sbf:
+    name: Rust (SBF build + LiteSVM integration tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Solana (Agave) CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: cargo build-sbf
+        run: cargo build-sbf --manifest-path programs/brace/Cargo.toml
+      - name: All program tests (oracle, pool, adversarial, fuzz invariants, relayer encoding)
+        run: cargo test -p brace
+
+  worker:
+    name: Relayer Worker (TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests
+        run: npx vitest run
+
+  app:
+    name: Web app (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests
+        run: npx vitest run
+      # next/font downloads Google Fonts at build time; retry once on a transient fetch error.
+      - name: Production build (local only, nothing is deployed)
+        run: npm run build || (echo "retrying build once" && sleep 15 && npm run build)
+
+  tracker:
+    name: Accuracy tracker (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev tools
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check . && ruff format --check .
+      - name: Unit tests
+        run: pytest -q
