@@ -11,3 +11,5 @@ test-ledger
 worker/dist
 .vercel
 .wrangler
+# Example environment files document configuration and contain no secrets.
+!.env.example

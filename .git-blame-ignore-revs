@@ -1,0 +1,6 @@
+# Formatting-only commits, skipped by `git blame` so lines stay attributed to their authors.
+# Enable locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view uses this file automatically.
+
+# Add rustfmt config and apply it to the program
+7ef7cffb0e641ef9c5b129fdf389480944d48b34

@@ -1,0 +1,15 @@
+# Local secrets for `npx wrangler dev`. Copy to .dev.vars (git-ignored) and fill in
+# DEVNET-ONLY values. In a deployed Worker set these with `npx wrangler secret put <NAME>`.
+# Never commit real values.
+
+# Base58-encoded 64-byte secret key of a funded devnet relayer keypair. It must match
+# the relayer stored in the program's Config account, or post_quotes fails with Unauthorized.
+RELAYER_SECRET=
+
+# Shared value QuickNode Streams sends in the x-brace-secret header to POST /streams.
+# Use a long random string, e.g. `openssl rand -hex 32`.
+STREAMS_SINK_SECRET=
+
+# Optional: QuickNode Streams security token. When set, /streams also verifies the
+# X-QN-Signature HMAC-SHA256 header.
+QN_SECURITY_TOKEN=
