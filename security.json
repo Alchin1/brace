@@ -1,28 +1,16 @@
 {
   "name": "brace",
-  "logo": "https://solana.com/src/img/branding/solanaLogoMark.png",
-  "description": "Brace: Gemini prediction-market implied volatility as an onchain risk oracle for Solana lending (devnet hackathon build)",
-  "notification": "Remember to review and publish this metadata with `anchor program deploy --security-metadata` once the contents are accurate.",
-  "sdk": "https://github.com/your-sdk",
-  "project_url": "https://github.com/your-project/",
+  "description": "Brace: Gemini prediction-market implied volatility as an onchain risk oracle for Solana lending (devnet prototype, not audited)",
+  "notification": "Devnet prototype. Not deployed to mainnet. Review before any use of `anchor program deploy --security-metadata`.",
+  "project_url": "https://github.com/Alchin1/brace",
   "contacts": [
-    "email:security@example.com",
-    "discord:MyProgram#1234",
-    "twitter:@MyProgram"
+    "link:https://github.com/Alchin1/brace/security/advisories/new"
   ],
-  "policy": "https://example.com/security-policy",
+  "policy": "https://github.com/Alchin1/brace/blob/main/SECURITY.md",
   "preferred_languages": [
-    "en",
-    "de"
+    "en"
   ],
-  "encryption": "https://example.com/pgp-key",
-  "source_code": "https://github.com/your-source-code/",
-  "source_release": "v0.1.0",
-  "source_revision": "abc123def456",
-  "auditors": [
-    "Audit Firm A",
-    "Security Researcher B"
-  ],
-  "acknowledgements": "https://example.com/security-acknowledgements",
+  "source_code": "https://github.com/Alchin1/brace",
+  "auditors": [],
   "version": "0.1.0"
 }
