@@ -9,7 +9,7 @@ Submission closes Fri Nov 20, 7:00 PM Lagos (12:00 PM CST). Devnet only. Test fu
 3. A judge opens the app with no wallet and sees the risk board: per-asset implied vol, max LTV, last update, explorer link.
 4. A user with a devnet wallet deposits SOL, tries to borrow test USDC above SOL's live limit: the transaction fails onchain with `RiskTightened`. Borrows under the limit succeed.
 5. QuickNode Streams delivers every Brace transaction (including failed borrows) to a webhook; the app shows the history timeline and the blocked-borrow feed.
-6. Alchin's accuracy tracker reads the history and reports how often price stayed inside Brace's predicted band.
+6. The accuracy tracker (`tracker/`) reads the history and reports how often price stayed inside Brace's predicted band.
 
 Edge cases that matter for money or safety:
 - Stale or low-confidence data: limits never loosen (see Risk rule).
@@ -30,11 +30,11 @@ Edge cases that matter for money or safety:
 |---|---|---|
 | Program | Anchor 1.2.2, Rust, one program `brace` | Toolchain proven in the workspace; tests run in LiteSVM without RPC |
 | Math | Integer fixed point, probit lookup table | Deterministic, no floats onchain, every step testable |
-| Relayer | Cloudflare Worker, cron every minute | Free minute-level cron; you've deployed Workers before (Sentinel402) |
+| Relayer | Cloudflare Worker, cron every minute | Free minute-level cron |
 | Streams sink | Same Worker: `/streams` webhook, D1 (SQLite) | One deploy, no extra accounts |
-| History API | Same Worker: `/history?asset=SOL` | Feeds the app and Alchin's tracker |
-| App | Next.js on Vercel, wallet adapter (Phantom, Solflare) | Your usual GitHub-to-Vercel path; works in Phantom's in-app browser |
-| Accuracy tracker | Python script (Alchin) | His stack; reads `/history` |
+| History API | Same Worker: `/history?asset=SOL` | Feeds the app and the accuracy tracker |
+| App | Next.js on Vercel, wallet adapter (Phantom, Solflare) | GitHub-to-Vercel deploys; works in Phantom's in-app browser |
+| Accuracy tracker | Python package in `tracker/` | Reads `/history`; see [accuracy-tracker.md](accuracy-tracker.md) |
 
 Data flow: Gemini public API → Worker cron → `post_quotes` tx (relayer key) → Brace program → QuickNode Stream (devnet, filtered to the program id) → Worker `/streams` → D1 → `/history` → app and tracker.
 
@@ -125,9 +125,9 @@ effective_limit(feed, now):
 
 ## Phone test path
 
-Every milestone ends with a "Do X at URL, see Y" check on Oh-Jay's phone: explorer pages for program and transactions, the app on Vercel, Phantom in-app browser for wallet flows.
+Every milestone ends with a "Do X at URL, see Y" check on a phone: explorer pages for program and transactions, the app on Vercel, Phantom in-app browser for wallet flows.
 
-## Accuracy tracker contract (Alchin)
+## Accuracy tracker contract
 
 `GET {worker}/history?asset=SOL&since=<unix>` returns a JSON array, oldest first:
 
@@ -140,3 +140,5 @@ Every milestone ends with a "Do X at URL, see Y" check on Oh-Jay's phone: explor
 ```
 
 Tracker: for each record at time `t`, take the 1-hour band `spot * exp(±n * sigma_annual * sqrt(3600 / 31536000))` for n = 1 and 2, find the first record at or after `t + 3600`, and count whether its spot landed inside. Report the hit rate per asset (a well-calibrated feed lands near 68% for 1 sigma, 95% for 2 sigma).
+
+> The paragraph above is the original hackathon design. The tracker's current method (confident posts only, nearest observation within 10 minutes, 1-hour and 24-hour horizons, Wilson intervals on non-overlapping forecasts) is documented in [accuracy-tracker.md](accuracy-tracker.md).
