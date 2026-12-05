@@ -234,7 +234,7 @@ setup and running your own devnet instance are covered in
 | Suite | Tests |
 |---|---:|
 | Program (Rust): 24 unit, 12 oracle, 9 pool, 12 adversarial, 1 fuzz run of 3,000 random actions, 3 relayer-encoding | 61 |
-| Relayer Worker (Vitest) | 119 |
+| Relayer Worker and Streams filter (Vitest) | 123 |
 | Web app (Vitest) | 94 |
 | Accuracy tracker (pytest) | 62 |
 

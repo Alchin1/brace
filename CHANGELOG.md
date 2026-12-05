@@ -17,8 +17,8 @@ relayer or website.
   24-hour horizons; Wilson intervals, exact binomial tests and z-score calibration; a
   non-overlapping subsample for inference; JSON, CSV, text and chart reports; a
   `python -m brace_tracker` CLI (the original scripts still work).
-- 62 tracker tests, 9 new program unit tests (24 total), 24 relayer data-contract tests and 9
-  `/api/ladder` tests.
+- 62 tracker tests, 9 new program unit tests (24 total), 24 relayer data-contract tests, 4
+  QuickNode Streams filter tests and 9 `/api/ladder` tests.
 - CI for the program (fmt, Clippy, unit tests, SBF build and LiteSVM suite), relayer (including
   a no-upload Wrangler bundle), app and tracker; CodeQL; npm and RustSec dependency audits;
   dependency review; Dependabot.
@@ -37,6 +37,9 @@ relayer or website.
 ### Fixed
 
 - Clippy `manual_range_contains` in `exp_small_e9` (same behaviour).
+- CodeQL alerts #2–#5: relayer tests match RPC endpoints by parsed origin instead of a string
+  prefix; the Streams filter's `main` is exported for tests; the invariants fuzz test no longer
+  prints raw account data in failure messages.
 - Tracker: non-confident posts (which repeat an old spot price) no longer bias hit rates;
   same-second posts are no longer merged by timestamp.
 - `.env.example` files were ignored by the root `.env*` rule.

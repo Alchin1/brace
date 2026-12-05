@@ -6,7 +6,7 @@ Solana, Cloudflare or QuickNode.
 
 ## Summary
 
-Counts are from the CI run on commit `da064bb` (December 2026). Re-run the commands below for
+Counts are from CI in December 2026 (Worker suite on commit `ae0f176`, the others on `da064bb`, unchanged since). Re-run the commands below for
 current numbers.
 
 | Suite | Command | Tests | What it covers |
@@ -17,7 +17,7 @@ current numbers.
 | Program adversarial | `cargo test -p brace --test adversarial` | 12 | Review-pass findings: pre-funded mint PDA, non-confident posts cannot move spot, zero spot, stale prices block borrow/withdraw/liquidate, degenerate and low-sigma ladders, dust at the threshold, compute units for 16 quotes, zero-debt exit without a feed |
 | Program fuzz | `cargo test -p brace --test invariants` | 1 | 3,000 random actions checking pool invariants (about a minute) |
 | Relayer encoding | `cargo test -p brace --test worker_ix` | 3 | Worker-encoded bytes equal Anchor's instruction data and are accepted by the program; program id matches |
-| Relayer Worker | `cd worker && npx vitest run` | 119 | Ladder selection, encoding, packing, RPC fallback, lazy confirmation, Streams ingestion and auth, D1 SQL, degraded-store behaviour, `/history` contract |
+| Relayer Worker | `cd worker && npx vitest run` | 123 | Ladder selection, encoding, packing, RPC fallback, lazy confirmation, Streams ingestion and auth, the QuickNode Streams filter, D1 SQL, degraded-store behaviour, `/history` contract |
 | Web app | `cd app && npx vitest run` | 94 | Account decoding against the IDL, limit and chart math, position maths, error wording, history parsing, `/api/ladder` |
 | Accuracy tracker | `cd tracker && pytest -q` | 62 | Record validation, collection and paging, band scoring, statistics, reports |
 
